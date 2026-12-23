@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GRIDFALL</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="combo-bar">
+    <span id="combo-text">Связка: —</span>
+    <div class="progress"><div id="combo-fill"></div></div>
+    <button style="padding:1px 7px; font-size:11px" onclick="resetCombo(true)">X</button>
+  </div>
+  <div class="top">
+    <div class="map-box">
+      <canvas id="game" width="500" height="500"></canvas>
+      <div id="coords">64,50 [10x10]</div>
+    </div>
+    <div class="hud">
+      <div class="hud-title">
+        <span id="hud-name">HERO#0000</span>
+        <span id="hud-lvl" style="color:#00f0ff">Ур.1 (0%)</span>
+      </div>
+      <div class="bar-wrap"><div id="hp-fill" class="bar-fill bar-hp" style="width:100%"></div><div id="hp-text" class="bar-text">HP: 212 / 212</div></div>
+      <div class="bar-wrap"><div id="en-fill" class="bar-fill bar-en" style="width:100%"></div><div id="en-text" class="bar-text">EN: 127 / 127 (+3.6/с)</div></div>
+      <div class="hud-grid">
+        <div id="hud-wp">Ор: Кулаки</div>
+        <div id="hud-ar">Бр: Обноски</div>
+        <div id="hud-wt">Вес: 1/43 кг</div>
+        <div id="hud-gold" style="color:#fbbf24">Зол: 150</div>
+      </div>
+      <div id="terrain-stat" style="font-size:10px; color:#22c55e">Почва: Мостовая</div>
+      <div id="hud-stats"></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="left-col">
+      <div id="log"></div>
+      <button class="btn-set" onclick="logMsg('Настройки: звук/управление', '#aaa')">*</button>
+    </div>
+    <div class="right-col">
+      <div class="pad-dpad">
+        <div></div><button onclick="move(0,-1)">^</button><div></div>
+        <button onclick="move(-1,0)">&lt;</button><button onclick="move(0,1)">v</button><button onclick="move(1,0)">&gt;</button>
+      </div>
+      <div class="pad-skills">
+        <button class="btn-act" onpointerdown="runeDown(1)" onpointerup="runeUp(1)" onpointercancel="runeUp(1)">1</button>
+        <button class="btn-act" onpointerdown="runeDown(2)" onpointerup="runeUp(2)" onpointercancel="runeUp(2)">2</button>
+        <button class="btn-act" onpointerdown="runeDown(3)" onpointerup="runeUp(3)" onpointercancel="runeUp(3)">3</button>
+      </div>
+    </div>
+  </div>
+<script src="config.js"></script>
+<script src="player.js"></script>
+<script src="city.js"></script>
+<script src="map.js"></script>
+<script src="actions/baseActions.js"></script>
+<script src="combat.js"></script>
+<script>
+  let hero = createHero('HERO');
+
+  function updateHud() {
+    if (!hero) return;
+    const d = getDerivedStats(hero);
+    document.getElementById('hud-name').textContent = hero.fullName;
+    document.getElementById('hud-lvl').textContent = `Ур.${hero.lvl} (${d.xpPercent}%)`;
+    document.getElementById('hp-fill').style.width = `${Math.max(0, Math.min(100, (hero.hp / d.maxHp) * 100))}%`;
+    document.getElementById('hp-text').textContent = `HP: ${Math.ceil(hero.hp)} / ${d.maxHp}`;
+    document.getElementById('en-fill').style.width = `${Math.max(0, Math.min(100, (hero.en / d.maxEn) * 100))}%`;
+    document.getElementById('en-text').textContent = `EN: ${Math.floor(hero.en)} / ${d.maxEn} (+${d.regenEn}/с)`;
+    document.getElementById('hud-wp').textContent = `Ор: ${hero.equip.weapon.name}`;
+    document.getElementById('hud-ar').textContent = `Бр: ${hero.equip.armor.name}`;
+    const wtEl = document.getElementById('hud-wt');
+    wtEl.textContent = `Вес: ${d.weight}/${d.maxWeight} кг`;
+    wtEl.style.color = d.overloaded ? '#ef4444' : '#e4e4e7';
+    document.getElementById('hud-gold').textContent = `Зол: ${hero.gold}`;
+
+    let html = `<div class="hud-sec">БОЙ И ЗАЩИТА</div>`;
+    html += `<div class="stat-row"><span>Урон Физ/Маг</span><span style="color:#fbbf24">${d.physDamage}/${d.magDamage}</span></div>`;
+    html += `<div class="stat-row"><span>Точн / Укл</span><span>${d.accuracy}% / ${d.evasion}%</span></div>`;
+    html += `<div class="stat-row"><span>Крит</span><span style="color:#a855f7">${d.critChance}% (x${d.critMult})</span></div>`;
+    html += `<div class="stat-row"><span>Защ Ф/М/П/О</span><span>${d.physDef}/${d.magDef}/${d.rotDef}/${d.fireDef}</span></div>`;
+    html += `<div class="hud-sec">ХАРАКТЕРИСТИКИ</div>`;
+    for (const k of STAT_KEYS) {
+      const next = getNextStatXp(hero.statPlus[k]);
+      const xpTxt = hero.statPlus[k] >= 15 ? 'MAX' : `${hero.statXp[k]}/${next}`;
+      html += `<div class="stat-row"><span>${STAT_NAMES[k]} (+${hero.statPlus[k]})</span><span><b>${hero.stats[k]}</b> <small style="color:#a1a1aa">[${xpTxt}]</small></span></div>`;
+    }
+    html += `<div class="stat-row" style="color:#ef4444"><span>Хладнокровие</span><b>${hero.cold}/10</b></div>`;
+    document.getElementById('hud-stats').innerHTML = html;
+  }
+
+  updateHud();
+  setInterval(() => {
+    if (!hero || hero.hp <= 0) return;
+    const d = getDerivedStats(hero);
+    if (hero.en < d.maxEn) { hero.en = Math.min(d.maxEn, +(hero.en + d.regenEn).toFixed(2)); updateHud(); }
+  }, 1000);
+</script>
+</body>
+</html>
