@@ -307,24 +307,64 @@ function hasLineOfSight(rx, ry) {
 
 function draw() {
   const half = Math.floor((viewSize - 1) / 2), tilePx = canvas.width / viewSize, grid = getActiveGrid();
-  ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `bold ${Math.floor(tilePx * 0.68)}px monospace`;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `bold ${Math.floor(tilePx * 0.68)}px "FusionPixel", monospace`;
+
   for (let vy = 0; vy < viewSize; vy++) for (let vx = 0; vx < viewSize; vx++) {
     const rx = vx - half, ry = vy - half, wx = wrapCoord(player.x + rx), wy = wrapCoord(player.y + ry);
-    const t = TILES[grid[wy][wx]], vis = hasLineOfSight(rx, ry);
-    ctx.fillStyle = vis ? t.bg : '#08080a'; ctx.fillRect(vx * tilePx, vy * tilePx, tilePx, tilePx);
-    if (vis) {
-      if (viewSize <= 25) { ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.strokeRect(vx * tilePx, vy * tilePx, tilePx, tilePx); }
-      ctx.fillStyle = t.col; ctx.fillText(t.ch, vx * tilePx + tilePx / 2, vy * tilePx + tilePx / 2 + 1);
+    const key = grid[wy][wx], t = TILES[key], vis = hasLineOfSight(rx, ry);
+    const px = vx * tilePx, py = vy * tilePx;
+
+    if (!vis) {
+      ctx.fillStyle = '#1a1c2c';
+      ctx.fillRect(px, py, tilePx, tilePx);
+    } else {
+      // 1. Подложка пола под объектами/NPC
+      if (FLOOR_UNDERLAY.has(key)) {
+        const floorKey = INTERIOR_OBJECTS.has(key) ? 'I_FLOOR' : (depth > 0 ? 'M_FLOOR' : 'GRASS');
+        if (Sprites[floorKey]) {
+          ctx.drawImage(Sprites[floorKey], px, py, tilePx, tilePx);
+        } else {
+          ctx.fillStyle = TILES[floorKey].bg;
+          ctx.fillRect(px, py, tilePx, tilePx);
+        }
+      }
+
+      // 2. Спрайт тайла или запасной ASCII-символ
+      if (Sprites[key]) {
+        ctx.drawImage(Sprites[key], px, py, tilePx, tilePx);
+      } else {
+        if (!FLOOR_UNDERLAY.has(key)) {
+          ctx.fillStyle = t.bg;
+          ctx.fillRect(px, py, tilePx, tilePx);
+        }
+        ctx.fillStyle = t.col;
+        ctx.fillText(t.ch, px + tilePx / 2, py + tilePx / 2 + 1);
+      }
+
+      // 3. Лут на земле
       if (worldLoot[`${depth}:${wx},${wy}`]?.length) {
-        ctx.fillStyle = '#fbbf24'; ctx.fillText('*', vx * tilePx + tilePx / 2, vy * tilePx + tilePx / 2 + 1);
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillText('*', px + tilePx / 2, py + tilePx / 2 + 1);
       }
     }
+
     if (uiMode === 'LOOK' && lookPos.x === wx && lookPos.y === wy) {
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
-      ctx.strokeRect(vx * tilePx + 2, vy * tilePx + 2, tilePx - 4, tilePx - 4);
+      ctx.strokeStyle = '#ffcd75';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px + 2, py + 2, tilePx - 4, tilePx - 4);
     }
   }
-  ctx.fillStyle = (grid[player.y][player.x] === 'WATER') ? '#7dd3fc' : '#ffffff';
-  ctx.fillText('@', half * tilePx + tilePx / 2, half * tilePx + tilePx / 2 + 1);
+
+  // 4. Герой в центре экрана
+  const hx = half * tilePx, hy = half * tilePx;
+  if (Sprites.HERO) {
+    ctx.drawImage(Sprites.HERO, hx, hy, tilePx, tilePx);
+  } else {
+    ctx.fillStyle = (grid[player.y][player.x] === 'WATER') ? '#73eff7' : '#f4f4f4';
+    ctx.fillText('@', hx + tilePx / 2, hy + tilePx / 2 + 1);
+  }
 }

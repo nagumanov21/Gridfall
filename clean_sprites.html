@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<body style="background:#1a1c2c;color:#f4f4f4;font-family:monospace;padding:20px;">
+  <h2>Очистка фона PNG (работает по file:///)</h2>
+  <p>Выбери папку <b>C:\Gridfall\icons</b> (или отдельные файлы):</p>
+  <input id="pick" type="file" webkitdirectory multiple accept="image/png" style="font-size:15px;">
+  <pre id="out" style="margin-top:15px;color:#a7f070;"></pre>
+<script>
+const TARGET_DIRS = ['npcs', 'block', 'home', 'combo', 'ui'];
+// Точный цвет фона с твоего примера героя (#141928 / #1a1c2c)
+const BG_COLORS = [[20, 25, 40], [26, 28, 44]];
+const TOL = 22;
+
+document.getElementById('pick').onchange = async (e) => {
+  const out = document.getElementById('out');
+  out.textContent = '';
+  for (const file of e.target.files) {
+    const rel = (file.webkitRelativePath || file.name).toLowerCase();
+    if (!rel.endsWith('.png') || !TARGET_DIRS.some(d => rel.includes(d + '/'))) continue;
+
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bmp, 0, 0);
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      for (const [br, bg, bb] of BG_COLORS) {
+        if (Math.abs(d[i] - br) <= TOL && Math.abs(d[i + 1] - bg) <= TOL && Math.abs(d[i + 2] - bb) <= TOL) {
+          d[i + 3] = 0;
+          break;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const url = c.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url; a.download = file.name; a.click();
+    out.textContent += `Скачан без фона: ${rel}\n`;
+    await new Promise(r => setTimeout(r, 120));
+  }
+  out.textContent += '\nГОТОВО! Перенеси скачанные PNG из Загрузок в нужные подпапки icons.';
+};
+</script>
+</body>
+</html>

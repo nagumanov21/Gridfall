@@ -148,5 +148,5 @@ window.addEventListener('keydown', (e) => {
   if (['1', '2', '3'].includes(e.key) && !e.repeat) runeDown(Number(e.key));
 });
 window.addEventListener('keyup', (e) => { if (['1', '2', '3'].includes(e.key)) runeUp(Number(e.key)); });
+initWorld();
 
-initWorld(); updateHud(); draw();

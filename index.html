@@ -7,20 +7,75 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- 1. ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ (ToS — только при первом запуске) -->
+  <div id="tos-screen" class="overlay-screen hidden">
+    <div class="s16-card tos-card">
+      <div class="menu-logo-row">
+        <img src="icons/ui/crest.png" alt="">
+        <h1 style="font-size:20px;">ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ</h1>
+      </div>
+      <div class="s16-div"></div>
+      <div class="tos-body">
+        <p><b>1. Бесплатный доступ:</b> GRIDFALL является полностью бесплатной игрой. В проекте отсутствует реклама, платный контент, донат и любые микротранзакции — весь контент доступен бесплатно.</p>
+        <p><b>2. Онлайн-режим:</b> Игра включает сетевые и многопользовательские функции. Использование читов, ботов и вмешательство в работу сервера запрещены.</p>
+        <p><b>3. Права на проект:</b> Администрация обладает всеми исключительными правами на игру GRIDFALL, её исходный код, графику, механики и материалы. Игрок получает право исключительно на личное использование игры.</p>
+        <p><b>4. Ограничение ответственности:</b> Игра предоставляется «КАК ЕСТЬ». Администрация не несёт ответственности ни за что: включая потерю прогресса, сбои оборудования, сетевые задержки или любые прямые и косвенные последствия использования игры.</p>
+        <div class="tos-font-credit">
+          <b>Шрифт:</b> Fusion Pixel Font — Copyright (c) 2022, TakWolf (https://takwolf.com, https://github.com), распространяется по лицензии SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+        </div>
+      </div>
+      <div class="tos-row-btns">
+        <button id="btn-tos-accept" class="menu-item-btn play-btn">
+          <img src="icons/ui/accept.png" alt=""> ПРИНЯТЬ
+        </button>
+        <button id="btn-tos-decline" class="menu-item-btn exit-btn">
+          <img src="icons/ui/cancel.png" alt=""> ОТКЛОНИТЬ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ГЛАВНОЕ МЕНЮ -->
+  <div id="main-menu-screen" class="overlay-screen">
+    <div class="s16-card">
+      <div class="menu-logo-row">
+        <img src="icons/ui/crest.png" alt="">
+        <h1>GRIDFALL</h1>
+      </div>
+      <div class="s16-div"></div>
+      <button id="btn-menu-play" class="menu-item-btn play-btn">
+        <img src="icons/ui/play.png" alt=""> PLAY
+      </button>
+      <button class="menu-item-btn" disabled title="Недоступно">
+        <img src="icons/ui/forums.png" alt=""> FORUM
+      </button>
+      <button class="menu-item-btn" disabled title="Недоступно">
+        <img src="icons/ui/top.png" alt=""> TOP
+      </button>
+      <button class="menu-item-btn" disabled title="Недоступно">
+        <img src="icons/ui/settings.png" alt=""> SETTINGS
+      </button>
+      <button id="btn-menu-exit" class="menu-item-btn exit-btn">
+        <img src="icons/ui/exit.png" alt=""> EXIT
+      </button>
+    </div>
+  </div>
+  <!-- 3. ИГРОВОЙ ЭКРАН -->
   <div class="combo-bar">
     <span id="combo-text">Связка: —</span>
     <div class="progress"><div id="combo-fill"></div></div>
-    <button style="padding:1px 7px; font-size:11px" onclick="resetCombo(true)">X</button>
+    <button class="icon-mini-btn" onclick="resetCombo(true)" title="Сброс"><img src="icons/ui/cancel.png" alt="X"></button>
   </div>
   <div class="top">
     <div class="map-box">
-      <canvas id="game" width="500" height="500"></canvas>
+      <canvas id="game" width="1000" height="1000"></canvas>
       <div id="coords">64,50 [10x10]</div>
     </div>
     <div class="hud">
       <div class="hud-title">
         <span id="hud-name">HERO#0000</span>
-        <span id="hud-lvl" style="color:#00f0ff">Ур.1 (0%)</span>
+        <span class="crest-lvl-box"><img src="icons/ui/crest.png" alt=""><span id="hud-lvl">Ур.1 (0%)</span></span>
       </div>
       <div class="bar-wrap"><div id="hp-fill" class="bar-fill bar-hp" style="width:100%"></div><div id="hp-text" class="bar-text">HP: 212 / 212</div></div>
       <div class="bar-wrap"><div id="en-fill" class="bar-fill bar-en" style="width:100%"></div><div id="en-text" class="bar-text">EN: 127 / 127 (+3.6/с)</div></div>
@@ -28,75 +83,104 @@
         <div id="hud-wp">Ор: Кулаки</div>
         <div id="hud-ar">Бр: Обноски</div>
         <div id="hud-wt">Вес: 1/43 кг</div>
-        <div id="hud-gold" style="color:#fbbf24">Зол: 150</div>
+        <div id="hud-gold" style="color:#ffcd75">Зол: 150</div>
       </div>
-      <div id="terrain-stat" style="font-size:10px; color:#22c55e">Почва: Мостовая</div>
+      <div id="terrain-stat" style="font-size:10px; color:#38b764">Почва: Мостовая</div>
       <div id="hud-stats"></div>
     </div>
   </div>
   <div class="bottom">
     <div class="left-col">
-      <div id="log"></div>
-      <button class="btn-set" onclick="logMsg('Настройки: звук/управление', '#aaa')">*</button>
+      <div class="log-box">
+        <div id="log"></div>
+      </div>
+      <button class="btn-set" onclick="logMsg('Настройки: звук/управление', '#94b0c2')" title="Настройки">
+        <img src="icons/ui/settings.png" alt="*">
+      </button>
     </div>
     <div class="right-col">
       <div class="pad-dpad">
-        <div></div><button onclick="move(0,-1)">^</button><div></div>
-        <button onclick="move(-1,0)">&lt;</button><button onclick="move(0,1)">v</button><button onclick="move(1,0)">&gt;</button>
+        <div></div>
+        <button class="btn-dir dir-up" onclick="move(0,-1)" title="Вверх"><img src="icons/ui/arrow.png" alt="^"></button>
+        <div></div>
+        <button class="btn-dir dir-left" onclick="move(-1,0)" title="Влево"><img src="icons/ui/arrow.png" alt="&lt;"></button>
+        <button class="btn-dir dir-down" onclick="move(0,1)" title="Вниз"><img src="icons/ui/arrow.png" alt="v"></button>
+        <button class="btn-dir dir-right" onclick="move(1,0)" title="Вправо"><img src="icons/ui/arrow.png" alt="&gt;"></button>
       </div>
       <div class="pad-skills">
-        <button class="btn-act" onpointerdown="runeDown(1)" onpointerup="runeUp(1)" onpointercancel="runeUp(1)">1</button>
-        <button class="btn-act" onpointerdown="runeDown(2)" onpointerup="runeUp(2)" onpointercancel="runeUp(2)">2</button>
-        <button class="btn-act" onpointerdown="runeDown(3)" onpointerup="runeUp(3)" onpointercancel="runeUp(3)">3</button>
+        <button class="btn-act" onpointerdown="cycleComboImg(1); runeDown(1)" onpointerup="runeUp(1)" onpointercancel="runeUp(1)">
+          <img id="rune-img-1" src="icons/combo/combo_one.png" alt="1"><span class="rune-num">1</span>
+        </button>
+        <button class="btn-act" onpointerdown="cycleComboImg(2); runeDown(2)" onpointerup="runeUp(2)" onpointercancel="runeUp(2)">
+          <img id="rune-img-2" src="icons/combo/combo_fo.png" alt="2"><span class="rune-num">2</span>
+        </button>
+        <button class="btn-act" onpointerdown="cycleComboImg(3); runeDown(3)" onpointerup="runeUp(3)" onpointercancel="runeUp(3)">
+          <img id="rune-img-3" src="icons/combo/combo_seven.png" alt="3"><span class="rune-num">3</span>
+        </button>
       </div>
     </div>
   </div>
+
 <script src="config.js"></script>
+<script src="assets.js"></script>
 <script src="player.js"></script>
 <script src="city.js"></script>
 <script src="map.js"></script>
-<script src="actions/baseActions.js"></script>
+<script src="actions.js"></script>
 <script src="combat.js"></script>
 <script>
-  let hero = createHero('HERO');
+  const HERO_NAMES_POOL = ['KAI', 'REN', 'VEX', 'SORA', 'AKIRA', 'JIN', 'NOX', 'REI', 'TARO', 'ZED', 'RYU', 'ASH'];
+  let hero = null;
 
-  function updateHud() {
-    if (!hero) return;
-    const d = getDerivedStats(hero);
-    document.getElementById('hud-name').textContent = hero.fullName;
-    document.getElementById('hud-lvl').textContent = `Ур.${hero.lvl} (${d.xpPercent}%)`;
-    document.getElementById('hp-fill').style.width = `${Math.max(0, Math.min(100, (hero.hp / d.maxHp) * 100))}%`;
-    document.getElementById('hp-text').textContent = `HP: ${Math.ceil(hero.hp)} / ${d.maxHp}`;
-    document.getElementById('en-fill').style.width = `${Math.max(0, Math.min(100, (hero.en / d.maxEn) * 100))}%`;
-    document.getElementById('en-text').textContent = `EN: ${Math.floor(hero.en)} / ${d.maxEn} (+${d.regenEn}/с)`;
-    document.getElementById('hud-wp').textContent = `Ор: ${hero.equip.weapon.name}`;
-    document.getElementById('hud-ar').textContent = `Бр: ${hero.equip.armor.name}`;
-    const wtEl = document.getElementById('hud-wt');
-    wtEl.textContent = `Вес: ${d.weight}/${d.maxWeight} кг`;
-    wtEl.style.color = d.overloaded ? '#ef4444' : '#e4e4e7';
-    document.getElementById('hud-gold').textContent = `Зол: ${hero.gold}`;
-
-    let html = `<div class="hud-sec">БОЙ И ЗАЩИТА</div>`;
-    html += `<div class="stat-row"><span>Урон Физ/Маг</span><span style="color:#fbbf24">${d.physDamage}/${d.magDamage}</span></div>`;
-    html += `<div class="stat-row"><span>Точн / Укл</span><span>${d.accuracy}% / ${d.evasion}%</span></div>`;
-    html += `<div class="stat-row"><span>Крит</span><span style="color:#a855f7">${d.critChance}% (x${d.critMult})</span></div>`;
-    html += `<div class="stat-row"><span>Защ Ф/М/П/О</span><span>${d.physDef}/${d.magDef}/${d.rotDef}/${d.fireDef}</span></div>`;
-    html += `<div class="hud-sec">ХАРАКТЕРИСТИКИ</div>`;
-    for (const k of STAT_KEYS) {
-      const next = getNextStatXp(hero.statPlus[k]);
-      const xpTxt = hero.statPlus[k] >= 15 ? 'MAX' : `${hero.statXp[k]}/${next}`;
-      html += `<div class="stat-row"><span>${STAT_NAMES[k]} (+${hero.statPlus[k]})</span><span><b>${hero.stats[k]}</b> <small style="color:#a1a1aa">[${xpTxt}]</small></span></div>`;
-    }
-    html += `<div class="stat-row" style="color:#ef4444"><span>Хладнокровие</span><b>${hero.cold}/10</b></div>`;
-    document.getElementById('hud-stats').innerHTML = html;
+  function randomHeroName() {
+    return HERO_NAMES_POOL[Math.floor(Math.random() * HERO_NAMES_POOL.length)];
   }
 
-  updateHud();
+  (function setupStartupScreens() {
+    const tosScreen = document.getElementById('tos-screen');
+    const menuScreen = document.getElementById('main-menu-screen');
+
+    if (localStorage.getItem('gridfall_tos_accepted') !== 'true') {
+      tosScreen.classList.remove('hidden');
+      menuScreen.classList.add('hidden');
+    }
+
+    document.getElementById('btn-tos-accept').addEventListener('click', () => {
+      localStorage.setItem('gridfall_tos_accepted', 'true');
+      tosScreen.classList.add('hidden');
+      menuScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-tos-decline').addEventListener('click', async () => {
+      localStorage.clear();
+      sessionStorage.clear();
+      try { await fetch('/delete-game', { method: 'DELETE' }); } catch (e) {}
+      document.body.innerHTML = '<div style="margin:auto;text-align:center;color:#b13e53;padding:20px;"><h2>СОГЛАШЕНИЕ ОТКЛОНЕНО</h2><p style="color:#f4f4f4;font-size:13px;margin-top:8px;">Данные игры удалены. Закройте вкладку.</p></div>';
+      setTimeout(() => { try { window.close(); } catch (e) {} }, 500);
+    });
+
+    document.getElementById('btn-menu-play').addEventListener('click', () => {
+      menuScreen.classList.add('hidden');
+      hero = createHero(randomHeroName());
+      loadGameSprites(() => {
+        updateHud();
+        draw();
+        logMsg(`Герой ${hero.fullName} вошёл в мир Gridfall.`, '#ffcd75');
+      });
+    });
+
+    document.getElementById('btn-menu-exit').addEventListener('click', () => {
+      try { window.close(); } catch (e) {}
+      alert('Игра завершена. Можете закрыть вкладку.');
+    });
+  })();
+
   setInterval(() => {
     if (!hero || hero.hp <= 0) return;
     const d = getDerivedStats(hero);
     if (hero.en < d.maxEn) { hero.en = Math.min(d.maxEn, +(hero.en + d.regenEn).toFixed(2)); updateHud(); }
   }, 1000);
 </script>
+
 </body>
 </html>
