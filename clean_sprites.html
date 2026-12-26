@@ -1,49 +1,87 @@
 <!DOCTYPE html>
 <html lang="ru">
 <body style="background:#1a1c2c;color:#f4f4f4;font-family:monospace;padding:20px;">
-  <h2>Очистка фона PNG (работает по file:///)</h2>
-  <p>Выбери папку <b>C:\Gridfall\icons</b> (или отдельные файлы):</p>
-  <input id="pick" type="file" webkitdirectory multiple accept="image/png" style="font-size:15px;">
+  <h2>Очистка фона PNG (любая папка или файлы)</h2>
+  <div style="margin-bottom:12px;">
+    <label>Выбрать папку: <input id="pickDir" type="file" webkitdirectory multiple accept="image/png"></label>
+  </div>
+  <div style="margin-bottom:12px;">
+    <label>Или отдельные файлы: <input id="pickFiles" type="file" multiple accept="image/png"></label>
+  </div>
+  <div style="margin-bottom:15px;">
+    <label>Допуск цвета (TOL): <input id="tol" type="number" value="22" min="1" max="100" style="width:60px;"></label>
+    <label style="margin-left:15px;"><input id="autoCorner" type="checkbox" checked> Брать цвет фона из углов картинки</label>
+  </div>
   <pre id="out" style="margin-top:15px;color:#a7f070;"></pre>
-<script>
-const TARGET_DIRS = ['npcs', 'block', 'home', 'combo', 'ui'];
-// Точный цвет фона с твоего примера героя (#141928 / #1a1c2c)
-const BG_COLORS = [[20, 25, 40], [26, 28, 44]];
-const TOL = 22;
+  <div id="preview" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:15px;"></div>
 
-document.getElementById('pick').onchange = async (e) => {
+<script>
+const DEFAULT_BG = [[20, 25, 40], [26, 28, 44]];
+
+async function processFiles(fileList) {
   const out = document.getElementById('out');
+  const preview = document.getElementById('preview');
+  const tol = Number(document.getElementById('tol').value) || 22;
+  const useCorner = document.getElementById('autoCorner').checked;
+
   out.textContent = '';
-  for (const file of e.target.files) {
-    const rel = (file.webkitRelativePath || file.name).toLowerCase();
-    if (!rel.endsWith('.png') || !TARGET_DIRS.some(d => rel.includes(d + '/'))) continue;
+  preview.innerHTML = '';
+  let count = 0;
+
+  for (const file of fileList) {
+    const name = file.name.toLowerCase();
+    if (!name.endsWith('.png')) continue;
 
     const bmp = await createImageBitmap(file);
     const c = document.createElement('canvas');
-    c.width = bmp.width; c.height = bmp.height;
+    c.width = bmp.width;
+    c.height = bmp.height;
     const ctx = c.getContext('2d');
     ctx.drawImage(bmp, 0, 0);
     const img = ctx.getImageData(0, 0, c.width, c.height);
     const d = img.data;
 
+    const bgList = [...DEFAULT_BG];
+    if (useCorner && c.width > 0 && c.height > 0) {
+      const corners = [0, (c.width - 1) * 4, (c.height - 1) * c.width * 4, (c.width * c.height - 1) * 4];
+      for (const idx of corners) {
+        if (d[idx + 3] > 200) bgList.push([d[idx], d[idx + 1], d[idx + 2]]);
+      }
+    }
+
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
-      for (const [br, bg, bb] of BG_COLORS) {
-        if (Math.abs(d[i] - br) <= TOL && Math.abs(d[i + 1] - bg) <= TOL && Math.abs(d[i + 2] - bb) <= TOL) {
+      for (const [br, bg, bb] of bgList) {
+        if (Math.abs(d[i] - br) <= tol && Math.abs(d[i + 1] - bg) <= tol && Math.abs(d[i + 2] - bb) <= tol) {
           d[i + 3] = 0;
           break;
         }
       }
     }
+
     ctx.putImageData(img, 0, 0);
     const url = c.toDataURL('image/png');
+
+    const box = document.createElement('div');
+    box.style.cssText = 'border:1px solid #566c86;padding:6px;text-align:center;background:#29366f;';
+    box.innerHTML = `<img src="${url}" style="width:48px;height:48px;image-rendering:pixelated;display:block;margin:0 auto 4px;"><small>${file.name}</small>`;
+    preview.appendChild(box);
+
     const a = document.createElement('a');
-    a.href = url; a.download = file.name; a.click();
-    out.textContent += `Скачан без фона: ${rel}\n`;
+    a.href = url;
+    a.download = file.name;
+    a.click();
+
+    count++;
+    out.textContent += `[${count}] Очищен и скачан: ${file.webkitRelativePath || file.name}\n`;
     await new Promise(r => setTimeout(r, 120));
   }
-  out.textContent += '\nГОТОВО! Перенеси скачанные PNG из Загрузок в нужные подпапки icons.';
-};
+
+  out.textContent += count ? `\nГОТОВО! Обработано файлов: ${count}.` : 'PNG-файлы в выбранной папке не найдены.';
+}
+
+document.getElementById('pickDir').onchange = (e) => processFiles(e.target.files);
+document.getElementById('pickFiles').onchange = (e) => processFiles(e.target.files);
 </script>
 </body>
 </html>

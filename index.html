@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>GRIDFALL</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
@@ -121,13 +121,19 @@
     </div>
   </div>
 
-<script src="config.js"></script>
-<script src="assets.js"></script>
-<script src="player.js"></script>
-<script src="city.js"></script>
-<script src="map.js"></script>
-<script src="actions.js"></script>
-<script src="combat.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/assets.js"></script>
+<script src="js/world/noise.js"></script>
+<script src="js/world/capital.js"></script>
+<script src="js/world/worldgen.js"></script>
+<script src="js/world/city.js"></script>
+<script src="js/entities/player.js"></script>
+<script src="js/ui/render.js"></script>
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/look.js"></script>
+<script src="js/ui/inv.js"></script>
+<script src="js/gameplay/combat.js"></script>
+<script src="js/gameplay/input.js"></script>
 <script>
   const HERO_NAMES_POOL = ['KAI', 'REN', 'VEX', 'SORA', 'AKIRA', 'JIN', 'NOX', 'REI', 'TARO', 'ZED', 'RYU', 'ASH'];
   let hero = null;
