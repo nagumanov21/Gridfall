@@ -12,7 +12,6 @@ function renderHeroPanel() {
   const wtEl = document.getElementById('hud-wt');
   wtEl.textContent = `Вес: ${d.weight}/${d.maxWeight} кг`;
   wtEl.style.color = d.overloaded ? '#ef4444' : '#e4e4e7';
-  document.getElementById('hud-gold').textContent = `Зол: ${hero.gold}`;
 
   let html = `<div class="hud-sec">БОЙ И ЗАЩИТА</div>`;
   html += `<div class="stat-row"><span>Урон Физ/Маг</span><span style="color:#fbbf24">${d.physDamage}/${d.magDamage}</span></div>`;

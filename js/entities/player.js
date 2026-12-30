@@ -1,187 +1,154 @@
-// C:\Gridfall\player.js
-const STAT_KEYS = [
-  'con', // 11. Телосложение
-  'str', // 12. Сила
-  'cha', // 13. Харизма
-  'int', // 14. Интеллект
-  'wis', // 15. Мудрость
-  'dex', // 16. Ловкость
-  'ath', // 17. Атлетика
-  'end', // 18. Выносливость
-  'itu', // 19. Интуиция
-  'elo'  // 20. Красноречие
-];
+/* js/entities/player.js — Часть 1/2 */
+(function () {
+  const MAX_LEVEL = 25;
+  const XP_PER_LEVEL = 100;
 
-const STAT_NAMES = {
-  con: 'Телосложение', str: 'Сила', cha: 'Харизма', int: 'Интеллект',
-  wis: 'Мудрость', dex: 'Ловкость', ath: 'Атлетика', end: 'Выносливость',
-  itu: 'Интуиция', elo: 'Красноречие', cold: 'Хладнокровие'
-};
+  function createDefaultStats() {
+    return {
+      expeditionsCompleted: 0,
+      maxExpeditionLevel: 0,
+      invasionsCompleted: 0,
+      maxInvasionLevel: 0,
+      contractsCompleted: 0,
+      playersKilled: 0
+    };
+  }
 
-function createHero(name = 'HERO') {
-  const idNum = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
-  const stats = {}, statPlus = {}, statXp = {};
-  for (const k of STAT_KEYS) { stats[k] = 4; statPlus[k] = 0; statXp[k] = 0; }
-
-  const hero = {
-    name, id: idNum, fullName: `${name}#${idNum}`,
-    lvl: 1, xp: 0,
-    stats, statPlus, statXp,
-    cold: 0, // 0..10, при 10 — пермасмерть
-    hp: 200, en: 100,
-    gold: 150,
-    guildTag: null, party: [],
-    wounds: [], // { penalty: number, expiresAt: number }
-    equip: {
-      weapon: { name: 'Кулаки', dmg: 2, weight: 0, accBonus: 0, tool: null, desc: 'Голые руки. Всегда при себе.' },
-      armor:  { name: 'Обноски', weight: 1, physDef: 0, magDef: 0, rotDef: 0, fireDef: 0, evaBonus: 0, desc: 'Рваная одежда бродяги.' }
-    },
-
-    bag: [], // { name, weight, count }
-    permadeath: false
-  };
-  const d = getDerivedStats(hero);
-  hero.hp = d.maxHp;
-  hero.en = d.maxEn;
-  return hero;
-}
-
-function getNextLevelXp(lvl) {
-  if (lvl >= 25) return Infinity;
-  return lvl < 10 ? 100 * lvl : 1000 + 450 * Math.pow(lvl - 9, 2);
-}
-
-function getNextStatXp(plus) {
-  return plus >= 15 ? Infinity : 150 * Math.pow(plus + 1, 2);
-}
-function getTotalWeight(hero) {
-  let w = (hero.equip.weapon?.weight || 0) + (hero.equip.armor?.weight || 0);
-  for (const item of hero.bag) w += (item.weight || 0) * (item.count || 1);
-  return Math.round(w * 10) / 10;
-}
-
-function getDerivedStats(hero, lightBonus = 0, darkPenalty = 0) {
-  const s = hero.stats, now = Date.now();
-  hero.wounds = hero.wounds.filter(w => w.expiresAt > now);
-  const woundPenalty = hero.wounds.reduce((acc, w) => acc + w.penalty, 0);
-
-  const maxHp = Math.round(100 + s.con * 15 + s.end * 10 + hero.lvl * 12);
-  const maxEn = Math.round(50 + s.str * 4 + s.dex * 4 + s.int * 6 + s.cha * 4 + hero.lvl * 5);
-  const regenEn = +(1.5 + s.end * 0.25 + s.wis * 0.25 + hero.lvl * 0.1).toFixed(2);
-
-  const weight = getTotalWeight(hero);
-  const maxWeight = 15 + s.str * 4 + s.con * 3;
-  const loadRatio = weight / Math.max(1, maxWeight);
-  const freeWeightRatio = Math.max(0, 1 - loadRatio);
-  const overloaded = weight > maxWeight;
-
-  const stepEn = +((0.5 + Math.min(1.5, loadRatio) * 2.5) * (overloaded ? 2 : 1)).toFixed(2);
-  const moveCooldown = Math.max(160, Math.round(560 - s.dex * 6 - s.ath * 6 - freeWeightRatio * 60)) + (overloaded ? 250 : 0);
-
-  const wp = hero.equip.weapon || { dmg: 2, accBonus: 0 };
-  const ar = hero.equip.armor || { physDef: 0, magDef: 0, rotDef: 0, fireDef: 0, evaBonus: 0 };
-
-  const physDamage = +(wp.dmg + s.str * 1.8 + s.dex * 1.2).toFixed(1);
-  const magDamage = +(s.int * 2.0 + s.wis * 1.0).toFixed(1);
-  const accuracy = Math.max(5, Math.round(100 - woundPenalty - darkPenalty + (wp.accBonus || 0)));
-  const evasion = Math.round(s.dex * 3 + s.ath * 2 + s.itu * 2 - 20 + lightBonus + (ar.evaBonus || 0) - (overloaded ? 25 : 0));
-
-  const rawCrit = s.itu * 2.0 + hero.cold * 1.5 + s.int * 1.0 + s.cha * 0.5 - 10;
-  const critChance = Math.max(5, +rawCrit.toFixed(1));
-  const overCritBonus = rawCrit > 100 ? (rawCrit - 100) * 0.02 : 0;
-  const critMult = +(1.10 + s.str * 0.03 + s.dex * 0.03 + s.cha * 0.02 + overCritBonus).toFixed(2);
-
-  const nextXp = getNextLevelXp(hero.lvl);
-  const xpPercent = hero.lvl >= 25 ? 100 : Math.floor((hero.xp / nextXp) * 100);
-
-  return {
-    maxHp, maxEn, regenEn, weight, maxWeight, overloaded, stepEn, moveCooldown,
-    physDamage, magDamage, accuracy, evasion, critChance, critMult, woundPenalty,
-    physDef: ar.physDef || 0, magDef: ar.magDef || 0, rotDef: ar.rotDef || 0, fireDef: ar.fireDef || 0,
-    nextXp, xpPercent
-  };
-}
-
-function addHeroXp(hero, amount) {
-  if (hero.lvl >= 25 || amount <= 0) return;
-  hero.xp += amount;
-  while (hero.lvl < 25 && hero.xp >= getNextLevelXp(hero.lvl)) {
-    hero.xp -= getNextLevelXp(hero.lvl);
-    hero.lvl++;
+  function createHero(options = {}) {
+    const hero = {
+      name: (options.name || 'HERO').toUpperCase(),
+      id: String(options.id || '000000').padStart(6, '0'),
+      gender: options.gender === 'female' ? 'female' : 'male',
+      level: 1,
+      xp: 0,
+      xpToNext: XP_PER_LEVEL,
+      attributes: { str: 5, agi: 5, con: 5, int: 5 },
+      equipment: { weapon: null, armor: null },
+      inventory: [],
+      modules: [],
+      buffs: [],
+      stats: createDefaultStats(),
+      hp: 0,
+      maxHp: 0,
+      energy: 0,
+      maxEnergy: 0
+    };
     const d = getDerivedStats(hero);
-    hero.hp = Math.min(d.maxHp, hero.hp + 12);
-    hero.en = Math.min(d.maxEn, hero.en + 5);
-    if (typeof logMsg === 'function') logMsg(`Новый уровень: ${hero.lvl}!`, '#facc15');
-  }
-}
-function addStatXp(hero, key, amount) {
-  if (!STAT_KEYS.includes(key) || hero.statPlus[key] >= 15 || amount <= 0) return;
-  hero.statXp[key] += amount;
-  while (hero.statPlus[key] < 15 && hero.statXp[key] >= getNextStatXp(hero.statPlus[key])) {
-    hero.statXp[key] -= getNextStatXp(hero.statPlus[key]);
-    hero.statPlus[key]++;
-    hero.stats[key]++;
-    if (typeof logMsg === 'function') logMsg(`Характеристика выросла: ${STAT_NAMES[key]} (${hero.stats[key]})`, '#4ade80');
-  }
-}
-
-function onHeroAction(hero, type, payload = {}) {
-  const d = getDerivedStats(hero);
-  const enBeforeLow = hero.en < d.maxEn * 0.5;
-
-  if (type === 'move' || type === 'skill') {
-    const wholeKg = Math.floor(d.weight);
-    for (let i = 0; i < wholeKg; i++) if (Math.random() < 0.10) addStatXp(hero, 'con', 1);
-    if (enBeforeLow) addStatXp(hero, 'ath', 1);
-  }
-  if (type === 'phys_hit') addStatXp(hero, 'str', 1);
-  if (type === 'mag_cast') addStatXp(hero, 'int', 1);
-  if (type === 'combo' && (payload.runes || 0) >= 4) addStatXp(hero, 'elo', payload.runes);
-  if (type === 'contract') addStatXp(hero, 'cha', 15);
-  if (type === 'evade') addStatXp(hero, 'dex', 1);
-  if (type === 'crit') addStatXp(hero, 'itu', 2);
-}
-
-function addColdness(hero, targetLvl = 5) {
-  const gain = targetLvl < 5 ? 2 : 1;
-  hero.cold = Math.min(10, hero.cold + gain);
-  if (typeof logMsg === 'function') logMsg(`Хладнокровие выросло до ${hero.cold}/10`, '#ef4444');
-  if (hero.cold >= 10) {
-    hero.permadeath = true;
-    if (typeof logMsg === 'function') logMsg('ВНИМАНИЕ: Хладнокровие достигло 10! Следующая смерть — окончательная.', '#dc2626');
-  }
-}
-
-function applyIncomingDamage(hero, rawDmg, dmgType = 'phys', hitAcc = 100, critChance = 5, critMult = 1.2) {
-  const d = getDerivedStats(hero);
-  const hitChance = d.evasion < 0
-    ? hitAcc + Math.abs(d.evasion)
-    : Math.max(5, hitAcc * (100 / (100 + d.evasion * 1.5)));
-
-  if (Math.random() * 100 > hitChance) {
-    onHeroAction(hero, 'evade');
-    return { hit: false, dmg: 0, crit: false };
+    hero.maxHp = hero.hp = d.maxHp;
+    hero.maxEnergy = hero.energy = d.maxEnergy;
+    return hero;
   }
 
-  let dmg = rawDmg;
-  if (dmgType === 'phys') dmg = Math.max(0, dmg - d.physDef);
-  else if (dmgType === 'mag') dmg = Math.max(0, dmg * (1 - Math.min(25, d.magDef) * 0.04));
-  else if (dmgType === 'rot') dmg = Math.max(0, dmg * (1 - Math.min(20, d.rotDef) * 0.05));
-  else if (dmgType === 'fire') dmg = Math.max(0, dmg - d.fireDef);
-
-  const isCrit = Math.random() * 100 < critChance;
-  if (isCrit) dmg *= critMult;
-  dmg = Math.round(dmg);
-
-  const hpBeforeLow = hero.hp < d.maxHp * 0.5;
-  hero.hp = Math.max(0, hero.hp - dmg);
-  if (hpBeforeLow && dmg > 0) addStatXp(hero, 'end', Math.max(1, Math.round(dmg * 0.5)));
-
-  if (dmg > d.maxHp * 0.02) {
-    const pen = Math.max(0, (dmg / d.maxHp) * 50 - hero.cold);
-    if (pen > 0) hero.wounds.push({ penalty: pen, expiresAt: Date.now() + 60000 });
+  function resetHeroPermadeath(hero) {
+    if (!hero) return createHero();
+    const fresh = createHero({ name: hero.name, id: hero.id, gender: hero.gender });
+    Object.assign(hero, fresh);
+    return hero;
   }
-  return { hit: true, dmg, crit: isCrit, dead: hero.hp <= 0, permadeath: hero.hp <= 0 && hero.cold >= 10 };
-}
 
+  function collectModifiers(hero) {
+    hero = hero || {};
+    const mods = {
+      str: 0, agi: 0, con: 0, int: 0,
+      maxHpFlat: 0, maxHpPct: 0, maxEnergyFlat: 0, maxEnergyPct: 0,
+      energyRegenFlat: 0, energyRegenPct: 0, accuracyFlat: 0, evasionFlat: 0,
+      critChanceFlat: 0, critDmgFlat: 0, physDmgFlat: 0, physDmgPct: 0,
+      magDmgFlat: 0, magDmgPct: 0, physDefFlat: 0, magDefFlat: 0,
+      fireDefFlat: 0, iceDefFlat: 0, blightDefFlat: 0, poisonDefFlat: 0,
+      carryWeightFlat: 0, moveDelayFlat: 0
+    };
+    const add = (src) => {
+      if (!src) return;
+      for (const k of Object.keys(mods)) if (typeof src[k] === 'number') mods[k] += src[k];
+    };
+    add(hero.equipment?.weapon);
+    add(hero.equipment?.armor);
+    (hero.modules || []).forEach(m => add(m?.mods || m));
+    (hero.buffs || []).forEach(b => add(b?.mods || b));
+    return mods;
+  }
+/* js/entities/player.js — Часть 2/2 */
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
+  function calcWeight(hero) {
+    if (!hero) return 0;
+    let w = (hero.equipment?.weapon?.weight || 0) + (hero.equipment?.armor?.weight || 0);
+    for (const it of (hero.inventory || [])) {
+      if (it && typeof it.weight === 'number') w += it.weight * (it.count || 1);
+    }
+    return Math.round(w * 10) / 10;
+  }
+
+  function getDerivedStats(hero) {
+    hero = hero || {};
+    const lvl = clamp(Number(hero.level) || 1, 1, MAX_LEVEL);
+    const a = hero.attributes || { str: 5, agi: 5, con: 5, int: 5 };
+    const m = collectModifiers(hero);
+
+    const str = Math.max(1, (a.str ?? 5) + m.str);
+    const agi = Math.max(1, (a.agi ?? 5) + m.agi);
+    const con = Math.max(1, (a.con ?? 5) + m.con);
+    const int = Math.max(1, (a.int ?? 5) + m.int);
+
+    const maxHp = Math.max(1, Math.round((80 + lvl * 25 + con * 14 + m.maxHpFlat) * (1 + m.maxHpPct / 100)));
+    const maxEnergy = Math.max(1, Math.round((40 + lvl * 8 + int * 4 + m.maxEnergyFlat) * (1 + m.maxEnergyPct / 100)));
+    const energyRegen = Math.max(0, Math.round((2 + int * 0.6 + con * 0.4 + m.energyRegenFlat) * (1 + m.energyRegenPct / 100) * 10) / 10);
+
+    const accuracy = clamp(Math.round(100 + m.accuracyFlat), 0, 100);
+    const evasion = clamp(Math.round(agi + m.evasionFlat), 0, 80);
+    const critChance = clamp(Math.round((agi * 1.5 + m.critChanceFlat) * 10) / 10, 0, 100);
+    const critDamage = Math.max(0, Math.round(30 + str * 4 + m.critDmgFlat));
+
+    const physDamage = Math.max(1, Math.round((str * 2 + m.physDmgFlat) * (1 + m.physDmgPct / 100)));
+    const magDamage = Math.max(1, Math.round((int * 2 + m.magDmgFlat) * (1 + m.magDmgPct / 100)));
+
+    const physDefense = clamp(Math.round(m.physDefFlat), 0, 90);
+    const magDefense = clamp(Math.round(m.magDefFlat), 0, 100);
+    const fireDefense = clamp(Math.round(m.fireDefFlat), 0, 100);
+    const iceDefense = clamp(Math.round(m.iceDefFlat), 0, 100);
+    const blightDefense = clamp(Math.round(m.blightDefFlat), 0, 100);
+    const poisonDefense = clamp(Math.round(m.poisonDefFlat), 0, 100);
+
+    const maxWeight = Math.max(10, Math.round((36 + lvl * 4 + m.carryWeightFlat) * 10) / 10);
+    const currentWeight = calcWeight(hero);
+    const overweight = Math.max(0, currentWeight - maxWeight);
+    const moveInterval = Math.max(0.15, Math.round((0.5 + m.moveDelayFlat + Math.floor(overweight) * 0.1) * 100) / 100);
+
+    return {
+      level: lvl, maxLevel: MAX_LEVEL, maxHp, maxEnergy, energyRegen,
+      accuracy, evasion, critChance, critDamage, physDamage, magDamage,
+      physDefense, magDefense, fireDefense, iceDefense, blightDefense, poisonDefense,
+      currentWeight, maxWeight, overweight, moveInterval
+    };
+  }
+
+  function addHeroXp(hero, amount) {
+    if (!hero || hero.level >= MAX_LEVEL) return false;
+    hero.xp = (hero.xp || 0) + Math.max(0, Math.floor(amount));
+    let up = false;
+    while (hero.xp >= XP_PER_LEVEL && hero.level < MAX_LEVEL) {
+      hero.xp -= XP_PER_LEVEL;
+      hero.level += 1;
+      up = true;
+    }
+    hero.xpToNext = hero.level >= MAX_LEVEL ? 0 : XP_PER_LEVEL;
+    if (hero.level >= MAX_LEVEL) hero.xp = 0;
+    if (up) {
+      const d = getDerivedStats(hero);
+      hero.hp = Math.min(d.maxHp, (hero.hp || 0) + Math.max(0, d.maxHp - hero.maxHp));
+      hero.maxHp = d.maxHp;
+      hero.maxEnergy = hero.energy = d.maxEnergy;
+    }
+    return up;
+  }
+
+  const calcHitChance = (acc, eva) => clamp(acc - clamp(eva, 0, 80) * 0.5, 5, 100);
+  const calcFinalDamage = (dmg, crit, critDmg, def, isMag = false) => {
+    const d = clamp(def, 0, isMag ? 100 : 90);
+    return d >= 100 ? 0 : Math.max(1, Math.round(dmg * (crit ? 1 + critDmg / 100 : 1) * (1 - d / 100)));
+  };
+
+  window.GridfallPlayer = { MAX_LEVEL, XP_PER_LEVEL, createHero, resetHeroPermadeath, getDerivedStats, addHeroXp, calcHitChance, calcFinalDamage };
+  window.createHero = createHero;
+  window.getDerivedStats = getDerivedStats;
+})();

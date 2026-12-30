@@ -1,8 +1,7 @@
-/* C:\Gridfall\style.css — Sweetie 16 Edition */
-/* Font: Fusion Pixel Font by TakWolf — Licensed under SIL Open Font License 1.1 (./fonts/OFL.txt) */
 @font-face {
   font-family: 'FusionPixel';
-  src: url('./fonts/fusion.woff') format('woff');
+  src: url('../fonts/fusiont.woff2') format('woff2'),
+       url('../fonts/fusion.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -28,6 +27,26 @@
 }
 
 * {
+  *, *::before, *::after, input, button, select, textarea {
+  font-family: 'FusionPixel', monospace !important;
+  -webkit-font-smoothing: none !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  font-smooth: never !important;
+  text-rendering: optimizeSpeed !important;
+}
+
+/* Кратные сетке 12px размеры, чтобы пиксели кириллицы и иероглифов не размывались */
+#auth-screen .s16-input,
+#auth-screen .menu-item-btn,
+#auth-screen .hero-preview-name,
+#auth-screen .hero-preview-class,
+#auth-screen .gender-btn {
+  font-size: 12px !important;
+}
+
+#auth-screen h1 {
+  font-size: 24px !important;
+}
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -85,7 +104,7 @@ body {
   position: absolute;
   width: 22px;
   height: 22px;
-  background: url('icons/ui/corner.png') no-repeat center / contain;
+  background: url('../icons/ui/corner.png') no-repeat center / contain;
   pointer-events: none;
 }
 .s16-card::before { top: -3px; left: -3px; }
@@ -112,7 +131,7 @@ body {
 
 .s16-div {
   height: 10px;
-  background: url('icons/ui/divider.png') repeat-x center;
+  background: url('../icons/ui/divider.png') repeat-x center;
 }
 
 .menu-item-btn {
@@ -238,7 +257,7 @@ body {
   position: absolute;
   width: 24px;
   height: 24px;
-  background: url('icons/ui/corner.png') no-repeat center / contain;
+  background: url('../icons/ui/corner.png') no-repeat center / contain;
   pointer-events: none;
   z-index: 20;
 }
@@ -268,7 +287,7 @@ body {
   width: 24px;
   height: 24px;
   right: -16px;
-  background: url('icons/ui/tee.png') no-repeat center / contain;
+  background: url('../icons/ui/tee.png') no-repeat center / contain;
   pointer-events: none;
   z-index: 25;
 }
@@ -405,7 +424,7 @@ canvas {
   position: absolute;
   width: 22px;
   height: 22px;
-  background: url('icons/ui/log_corner.png') no-repeat center / contain;
+  background: url('../icons/ui/log_corner.png') no-repeat center / contain;
   pointer-events: none;
   z-index: 20;
 }
@@ -427,7 +446,7 @@ canvas {
   width: 54px;
   height: 54px;
   aspect-ratio: 1 / 1;
-  background: transparent url('icons/ui/btn.png') no-repeat center / 100% 100%;
+  background: transparent url('../icons/ui/btn.png') no-repeat center / 100% 100%;
   border: none;
   outline: none;
   display: flex;
@@ -529,4 +548,410 @@ button {
   .pad-skills { grid-template-columns: repeat(3, 42px); grid-template-rows: 42px; gap: 4px; }
   .btn-dir img { width: 20px; height: 20px; }
   .btn-act img { width: 26px; height: 26px; }
+}
+/* === РЕЖИМ ИНВЕНТАРЯ / ЛУТ-СУМКИ (ЗАМЕНА ПРАВОГО ОКНА HUD) === */
+.hud.inv-mode .hud-title,
+.hud.inv-mode .bar-wrap,
+.hud.inv-mode .hud-grid,
+.hud.inv-mode #terrain-stat {
+  display: none !important;
+}
+
+.hud.inv-mode #hud-stats {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 6px;
+}
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 6px;
+  overflow-y: auto;
+  flex: 1;
+  align-content: start;
+}
+
+.inv-slot {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--s16-bg);
+  cursor: pointer;
+}
+
+.inv-slot .slot-item-icon {
+  width: 58%;
+  height: 58%;
+  object-fit: contain;
+  z-index: 1;
+}
+
+.inv-slot .slot-fallback {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--s16-white);
+  z-index: 1;
+}
+
+.inv-slot .slot-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.inv-slot .slot-count {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  font-size: 9px;
+  color: var(--s16-gold);
+  background: rgba(26, 28, 44, 0.85);
+  padding: 0 2px;
+  z-index: 3;
+}
+
+.inv-inspect-box {
+  background: var(--s16-bg);
+  border: 1px solid var(--s16-slate);
+  padding: 6px;
+  font-size: 10px;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
+.inv-controls-hint {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--s16-muted);
+  border-top: 1px dashed var(--s16-slate);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+/* === ЭКРАН АВТОРИЗАЦИИ (SWEETIE 16) === */
+.auth-card { max-width: 380px; }
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.auth-tab {
+  padding: 8px;
+  background: var(--s16-bg);
+  border: 2px solid var(--s16-slate);
+  color: var(--s16-muted);
+  font-size: 13px;
+}
+
+.auth-tab.active {
+  background: var(--s16-blue);
+  border-color: var(--s16-cyan);
+  color: var(--s16-gold);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.s16-input {
+  width: 100%;
+  padding: 10px;
+  background: var(--s16-bg);
+  border: 2px solid var(--s16-slate);
+  color: var(--s16-white);
+  font-size: 14px;
+  outline: none;
+}
+
+.s16-input:focus {
+  border-color: var(--s16-gold);
+}
+
+.auth-status {
+  min-height: 16px;
+  font-size: 11px;
+  color: var(--s16-orange);
+  text-align: center;
+}
+/* === КАРТОЧКА ПЕРСОНАЖА В РЕГИСТРАЦИИ (SWEETIE 16) === */
+.gender-pick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gender-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--s16-bg);
+  border: 2px solid var(--s16-slate);
+  color: var(--s16-muted);
+  font-size: 12px;
+}
+
+.gender-btn img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.gender-btn.active {
+  background: var(--s16-blue);
+  border-color: var(--s16-gold);
+  color: var(--s16-gold);
+}
+
+.hero-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.hero-preview-name {
+  font-size: 15px;
+  color: var(--s16-gold);
+  word-break: break-all;
+}
+
+.hero-preview-class {
+  font-size: 12px;
+  color: var(--s16-cyan);
+}
+
+/* Штамп [R.I.P] ровно без наклона в правом нижнем углу */
+.rip-stamp {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  padding: 2px 8px;
+  border: 2px solid var(--s16-red);
+  color: var(--s16-red);
+  background: rgba(26, 28, 44, 0.95);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  transform: none;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--s16-bg);
+}
+/* === КАСТОМНАЯ КАРТОЧКА ПЕРСОНАЖА НА ЧИСТОМ CSS (ПАЛИТРА SWEETIE 16) === */
+#auth-screen .hero-preview-card {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  padding: 12px 14px !important;
+  background-color: var(--s16-bg) !important;
+  /* Пиксельные золотые уголки на чистом CSS */
+  background-image:
+    linear-gradient(var(--s16-gold), var(--s16-gold)),
+    linear-gradient(var(--s16-gold), var(--s16-gold)),
+    linear-gradient(var(--s16-gold), var(--s16-gold)),
+    linear-gradient(var(--s16-gold), var(--s16-gold)) !important;
+  background-position: 0 0, 100% 0, 0 100%, 100% 100% !important;
+  background-size: 8px 8px !important;
+  background-repeat: no-repeat !important;
+  border: 2px solid var(--s16-cyan) !important;
+  box-shadow: inset 0 0 0 2px var(--s16-navy), inset 0 0 0 4px var(--s16-slate) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+#auth-screen .hero-preview-avatar {
+  position: static !important;
+  width: 58px !important;
+  height: 58px !important;
+  aspect-ratio: 1 / 1 !important;
+  margin: 0 !important;
+  border: 2px solid var(--s16-gold) !important;
+  background: var(--s16-navy) !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+}
+
+#auth-screen .hero-preview-info {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  text-align: left !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+/* === ГЛАВНОЕ МЕНЮ: КНОПКИ ПРЯМО ПОД НАЗВАНИЕМ GRIDFALL БЕЗ СКРОЛЛА === */
+#main-menu-screen .main-menu-card {
+  width: 92%;
+  max-width: 340px;
+  max-height: 98vh;
+  overflow: hidden;
+  padding: 10px 12px;
+  gap: 0;
+}
+
+.menu-zlogo-box {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.menu-zlogo {
+  display: block;
+  width: 96%;
+  max-width: 300px;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* Поднимаем столбец кнопок прямо под слово GRIDFALL (на прозрачную зону картинки) */
+.menu-btn-list {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 56%;
+  margin-top: -54px;
+  margin-left: auto;
+  margin-right: 4%;
+}
+
+#main-menu-screen .menu-item-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  min-height: 24px;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+#main-menu-screen .menu-item-btn img {
+  width: 14px;
+  height: 14px;
+}
+/* Полная блокировка мыши в игровом режиме на ПК */
+@media (pointer: fine) {
+  #game-screen, #game-screen * {
+    pointer-events: none !important;
+    cursor: none !important;
+  }
+}
+/* === ОКНО ЛОББИ === */
+.lobby-card {
+  width: 92%;
+  max-width: 320px;
+}
+
+.lobby-btn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+/* Окно персонажа (Profile Modal) — Sweetie 16 */
+.gf-profile-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 28, 44, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20000;
+}
+.gf-profile-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--s16-bg, #1a1c2c);
+  border: 2px solid var(--s16-slate, #566c86);
+  box-shadow: 0 0 0 2px var(--s16-navy, #333c57);
+  padding: 12px;
+  color: var(--s16-white, #f4f4f4);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.gf-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid var(--s16-navy, #333c57);
+}
+.gf-profile-avatar {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--s16-gold, #ffcd75);
+  background: var(--s16-navy, #333c57);
+  object-fit: contain;
+}
+.gf-profile-title { flex: 1; }
+.gf-profile-name { font-size: 24px; color: var(--s16-gold, #ffcd75); line-height: 1.1; }
+.gf-profile-name span { color: var(--s16-cyan, #73eff7); }
+.gf-profile-lvl { color: var(--s16-muted, #94b0c2); margin-top: 4px; }
+.gf-profile-lvl b { color: var(--s16-green, #a7f070); }
+.gf-profile-close {
+  background: var(--s16-red, #b13e53);
+  color: var(--s16-white, #f4f4f4);
+  border: 2px solid var(--s16-white, #f4f4f4);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.gf-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.gf-profile-col { display: flex; flex-direction: column; gap: 12px; }
+.gf-profile-box {
+  background: var(--s16-navy, #333c57);
+  border: 2px solid var(--s16-slate, #566c86);
+  padding: 10px 12px;
+}
+.gf-box-title {
+  color: var(--s16-gold, #ffcd75);
+  border-bottom: 1px solid var(--s16-slate, #566c86);
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+.gf-stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+.gf-stat-row span { color: var(--s16-muted, #94b0c2); }
+.gf-stat-row b { color: var(--s16-white, #f4f4f4); font-weight: normal; }
+.gf-stat-row small { color: var(--s16-orange, #ef7d57); font-size: 12px; }
+.gf-modules-text { color: var(--s16-cyan, #73eff7); word-break: break-word; }
+.gf-stats-footer { margin-top: 12px; }
+.gf-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+@media (max-width: 600px) {
+  .gf-profile-grid, .gf-stats-grid { grid-template-columns: 1fr; }
 }
