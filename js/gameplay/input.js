@@ -1,5 +1,16 @@
 let uiMode = 'WORLD'; // 'WORLD' | 'INV' | 'LOOK' | 'BAG'
 let lastMoveAt = 0;
+if (window.matchMedia('(pointer: fine)').matches) {
+  ['mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'].forEach((evt) => {
+    document.addEventListener(evt, (e) => {
+      const gs = document.getElementById('game-screen');
+      if (gs && !gs.classList.contains('hidden')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  });
+}
 
 function move(dx, dy) {
   if (uiMode === 'INV') return moveInvCursor(dx, dy);
