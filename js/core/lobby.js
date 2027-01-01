@@ -265,7 +265,7 @@
     renderLobby();
   }
 
-  function joinRoomChannel(hostId, isCreator = false) {
+  async function joinRoomChannel(hostId, isCreator = false) {
     leaveRoomChannel();
     const self = getSelfPlayer();
     state.hostId = String(hostId).padStart(6, '0');
@@ -273,16 +273,26 @@
     self.isSpectator = !isCreator;
     self.ready = isCreator;
 
-    if (state.format === 'solo' || typeof sbClient === 'undefined' || !sbClient) {
+    // Одиночный режим — полностью локально, без обращения к серверу
+    if (state.format === 'solo') {
       state.players = [self];
       state.spectators = [];
       state.view = 'room';
+      if (typeof setNetBadge === 'function') setNetBadge(false);
       renderLobby();
       return;
     }
 
-    if (typeof setNetBadge === 'function') setNetBadge(true);
-    const ch = sbClient.channel('gridfall_lobby_' + state.hostId, {
+    // Ко-оп или вход в лобби — проверяем интернет и подключаемся к серверу
+    let client = null;
+    try {
+      client = typeof cloudEnsureOnline === 'function' ? await cloudEnsureOnline() : getSbClient?.();
+    } catch (err) {
+      alert(err.message || 'Ошибка подключения к сети');
+      return;
+    }
+
+    const ch = client.channel('gridfall_lobby_' + state.hostId, {
       config: { presence: { key: self.id } }
     });
     state.channel = ch;
@@ -377,9 +387,9 @@
       }
     });
 
-    card.querySelector('#btn-create-confirm')?.addEventListener('click', () => {
+    card.querySelector('#btn-create-confirm')?.addEventListener('click', async () => {
       const self = getSelfPlayer();
-      joinRoomChannel(self.id, true);
+      await joinRoomChannel(self.id, true);
     });
 
     card.querySelector('#btn-create-cancel')?.addEventListener('click', () => {
@@ -387,7 +397,7 @@
       renderLobby();
     });
 
-    card.querySelector('#btn-join-confirm')?.addEventListener('click', () => {
+    card.querySelector('#btn-join-confirm')?.addEventListener('click', async () => {
       const val = (card.querySelector('#lobby-join-id-input')?.value || '').replace(/\D/g, '');
       const st = card.querySelector('#lobby-join-status');
       if (val.length !== 6) {
@@ -395,9 +405,8 @@
         return;
       }
       state.format = 'coop';
-      joinRoomChannel(val, false);
+      await joinRoomChannel(val, false);
     });
-
     card.querySelector('#btn-join-cancel')?.addEventListener('click', () => {
       state.view = 'main';
       renderLobby();

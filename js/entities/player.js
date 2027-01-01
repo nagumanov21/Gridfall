@@ -25,6 +25,7 @@
       attributes: { str: 5, agi: 5, con: 5, int: 5 },
       equipment: { weapon: null, armor: null },
       inventory: [],
+      warehouse: [],
       modules: [],
       buffs: [],
       stats: createDefaultStats(),
@@ -55,11 +56,18 @@
       critChanceFlat: 0, critDmgFlat: 0, physDmgFlat: 0, physDmgPct: 0,
       magDmgFlat: 0, magDmgPct: 0, physDefFlat: 0, magDefFlat: 0,
       fireDefFlat: 0, iceDefFlat: 0, blightDefFlat: 0, poisonDefFlat: 0,
-      carryWeightFlat: 0, moveDelayFlat: 0
+      carryWeightFlat: 0, moveDelayFlat: 0,
+      zeroMagDamage: false
     };
     const add = (src) => {
       if (!src) return;
-      for (const k of Object.keys(mods)) if (typeof src[k] === 'number') mods[k] += src[k];
+      for (const k of Object.keys(mods)) {
+        if (k === 'zeroMagDamage') { if (src.zeroMagDamage) mods.zeroMagDamage = true; }
+        else if (typeof src[k] === 'number') mods[k] += src[k];
+      }
+      if (Array.isArray(src.modules)) {
+        src.modules.forEach(itemMod => add(itemMod?.mods || itemMod));
+      }
     };
     add(hero.equipment?.weapon);
     add(hero.equipment?.armor);
@@ -67,7 +75,7 @@
     (hero.buffs || []).forEach(b => add(b?.mods || b));
     return mods;
   }
-/* js/entities/player.js — Часть 2/2 */
+
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
   function calcWeight(hero) {
@@ -100,7 +108,9 @@
     const critDamage = Math.max(0, Math.round(30 + str * 4 + m.critDmgFlat));
 
     const physDamage = Math.max(1, Math.round((str * 2 + m.physDmgFlat) * (1 + m.physDmgPct / 100)));
-    const magDamage = Math.max(1, Math.round((int * 2 + m.magDmgFlat) * (1 + m.magDmgPct / 100)));
+    const magDamage = m.zeroMagDamage
+      ? 0
+      : Math.max(1, Math.round((int * 2 + m.magDmgFlat) * (1 + m.magDmgPct / 100)));
 
     const physDefense = clamp(Math.round(m.physDefFlat), 0, 90);
     const magDefense = clamp(Math.round(m.magDefFlat), 0, 100);
