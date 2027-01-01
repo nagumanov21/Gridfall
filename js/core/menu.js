@@ -61,12 +61,26 @@ function initMainMenuUI() {
     }
   });
 
+  // Кнопка «Сайт игры» открывает страницу Boosty в новой вкладке
+  document.getElementById('btn-menu-site')?.addEventListener('click', () => {
+    window.open('https://boosty.to/gridfall', '_blank', 'noopener,noreferrer');
+  });
+
   // Заглушки для разделов (сделаем по очереди)
   const wipButtons = [
     'btn-menu-quests', 'btn-menu-inv',
     'btn-menu-shop', 'btn-menu-chat', 'btn-menu-top',
-    'btn-menu-settings', 'btn-menu-site'
+    'btn-menu-settings'
   ];
+
+  wipButtons.forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.addEventListener('click', () => {
+        alert('Раздел «' + btn.textContent.trim() + '» в разработке.');
+      });
+    }
+  });
 
   wipButtons.forEach((id) => {
     const btn = document.getElementById(id);
